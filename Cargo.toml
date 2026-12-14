@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["engine/bmh-core", "engine/bmh-jni"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

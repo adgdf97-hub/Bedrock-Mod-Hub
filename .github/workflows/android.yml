@@ -1,0 +1,45 @@
+name: Build APK (armeabi-v7a)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-linux-androideabi
+
+      - name: Rust tests (host)
+        run: cargo test --workspace
+
+      - name: JNI test in a real JVM (host)
+        run: ./tests/jni-host/run.sh
+
+      - name: Build Rust library for armeabi-v7a
+        run: |
+          cargo install cargo-ndk --locked
+          cargo ndk -t armeabi-v7a -o android/app/src/main/jniLibs build --release -p bmh-jni
+          ls -l android/app/src/main/jniLibs/armeabi-v7a
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BedrockModHub-debug-armeabi-v7a
+          path: android/app/build/outputs/apk/debug/*.apk
